@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Group 15 | Cyber Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .glass {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      border-radius: 12px;
+    }
+    .alert-row {
+      background-color: rgba(239, 68, 68, 0.2); /* Tailwind red-500 with transparency */
+      animation: pulseAlert 1s infinite alternate;
+    }
+    @keyframes pulseAlert {
+      from { background-color: rgba(239, 68, 68, 0.2); }
+      to   { background-color: rgba(239, 68, 68, 0.4); }
+    }
+  </style>
+</head>
+<body class="bg-[#111827] text-[#D1D5DB]">
+  <div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside class="w-72 bg-[#1F2937] p-6 space-y-6">
+      <h2 class="text-3xl font-bold text-cyan-400 mb-6">🛡️ Group 15</h2>
+      <nav class="space-y-4 text-base">
+        <a href="#logs" class="block hover:text-cyan-400">📜 Login Logs</a>
+        <a href="#charts" class="block hover:text-cyan-400">📊 Charts</a>
+        <a href="#bruteforce" class="block hover:text-cyan-400">🚨 Brute Force</a>
+        <a href="#notifications" class="block hover:text-cyan-400">🔔 Notifications</a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-10 space-y-12 bg-[#0F172A]">
+
+      <!-- Fake Logs -->
+      <section id="logs" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">📜 Fake Login Logs</h3>
+        <table class="table-auto w-full text-left text-sm" id="logTable">
+          <thead>
+            <tr class="bg-[#29313A]">
+              <th class="px-4 py-2">IP</th>
+              <th class="px-4 py-2">User</th>
+              <th class="px-4 py-2">Status</th>
+              <th class="px-4 py-2">Time</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- Login Activity Chart -->
+      <section id="charts" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">📊 Login Activity</h3>
+        <canvas id="loginChart" class="rounded bg-[#1E293B] h-[300px]"></canvas>
+      </section>
+
+      <!-- Brute Force Chart -->
+      <section id="bruteforce" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">🚨 Brute Force Attempts</h3>
+        <canvas id="attackChart" class="rounded bg-[#1E293B] h-[300px]"></canvas>
+      </section>
+
+      <!-- Notifications -->
+      <section id="notifications" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">🔔 Notifications</h3>
+        <p id="notifText">No critical alerts at this time ✅</p>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Chart + Fake Live Scripts -->
+  <script>
+    // Utility random number
+    const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    // --- Fake Logs ---
+    const logTableBody = document.querySelector("#logTable tbody");
+    const users = ["admin", "root", "guest", "user1", "demo"];
+    let failedStreak = 0; // track consecutive fails
+
+    function addFakeLog() {
+      const ip = `${rand(10,255)}.${rand(0,255)}.${rand(0,255)}.${rand(0,255)}`;
+      const user = users[rand(0, users.length-1)];
+      const success = Math.random() > 0.6; // 40% fail rate
+      const time = new Date().toLocaleTimeString();
+
+      // track fail streak
+      if (!success) {
+        failedStreak++;
+      } else {
+        failedStreak = 0;
+      }
+
+      const isAlert = failedStreak >= 3; // 3 fails in a row = alert row
+      const row = `
+        <tr class="border-t border-gray-700 ${isAlert ? 'alert-row' : ''}">
+          <td class="px-4 py-2">${ip}</td>
+          <td class="px-4 py-2">${user}</td>
+          <td class="px-4 py-2 ${success ? 'text-green-400' : 'text-red-400'}">${success ? '✅ Success' : '❌ Failed'}</td>
+          <td class="px-4 py-2">${time}</td>
+        </tr>`;
+      
+      logTableBody.insertAdjacentHTML("afterbegin", row);
+      if (logTableBody.rows.length > 10) logTableBody.deleteRow(-1); // keep 10 latest
+    }
+
+    setInterval(addFakeLog, 3000);
+    addFakeLog();
+
+    // --- Login Activity Chart ---
+    const loginCtx = document.getElementById('loginChart');
+    const loginChart = new Chart(loginCtx, {
+      type: 'line',
+      data: {
+        labels: ['8AM','9AM','10AM','11AM','12PM'],
+        datasets: [
+          { label: '✅ Success', data: [5,7,6,9,8], borderColor: '#2ECC71', fill: false },
+          { label: '❌ Failed', data: [2,3,4,6,5], borderColor: '#E74C3C', fill: false }
+        ]
+      },
+      options: { responsive: true, tension: 0.4, scales: { y: { beginAtZero: true } } }
+    });
+
+    setInterval(() => {
+      loginChart.data.labels.push(`${rand(1,12)}PM`);
+      loginChart.data.datasets[0].data.push(rand(5,12));
+      loginChart.data.datasets[1].data.push(rand(2,8));
+      if (loginChart.data.labels.length > 8) {
+        loginChart.data.labels.shift();
+        loginChart.data.datasets.forEach(ds => ds.data.shift());
+      }
+      loginChart.update();
+    }, 5000);
+
+    // --- Brute Force Attack Chart ---
+    const attackCtx = document.getElementById('attackChart');
+    const attackChart = new Chart(attackCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Monday','Tuesday','Wednesday','Thursday','Friday'],
+        datasets: [
+          { label: 'Brute Force Attempts', data: [20,35,40,55,70], backgroundColor: '#F39C12' }
+        ]
+      },
+      options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+
+    setInterval(() => {
+      attackChart.data.datasets[0].data = attackChart.data.datasets[0].data.map(v => v + rand(1,5));
+      attackChart.update();
+    }, 4000);
+
+    // --- Notifications ---
+    const notif = document.getElementById("notifText");
+    setInterval(() => {
+      if (Math.random() > 0.7) {
+        notif.textContent = "🚨 High brute force attempts detected!";
+        notif.className = "text-red-400";
+      } else {
+        notif.textContent = "No critical alerts at this time ✅";
+        notif.className = "text-green-400";
+      }
+    }, 7000);
+  </script>
+</body>
+</html>
